@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FARMKES - Кликай и зарабатывай</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: #0a0a0a;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #8a2be2;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+            background: #1a1a2e;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .coins, .level {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .coins { color: gold; }
+        .level { color: #00bfff; }
+
+        .bank-card {
+            width: 300px;
+            height: 180px;
+            background: #1e3c72;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 20px 0;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+
+        .bank-card:active {
+            transform: scale(0.95);
+        }
+
+        .click-value {
+            font-size: 1rem;
+            margin-top: 10px;
+            color: #ccc;
+        }
+
+        .upgrades {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            max-width: 600px;
+            margin-top: 20px;
+        }
+
+        .upgrade {
+            background: #1a1a2e;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 2px solid #333;
+            transition: all 0.3s;
+        }
+
+        .upgrade:hover {
+            background: #2a2a3e;
+            transform: translateY(-2px);
+        }
+
+        .upgrade-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-cost {
+            color: gold;
+            font-weight: bold;
+        }
+
+        .upgrade-level {
+            color: #00bfff;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        /* Анимация монеты */
+        .coin-animation {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, gold, orange);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            animation: coinFly 1s forwards;
+        }
+
+        @keyframes coinFly {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-80px) scale(0.3);
+                opacity: 0;
+            }
+        }
+
+        /* Уведомления */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 18px;
+            background: #1a1a2e;
+            border-left: 4px solid #8a2be2;
+            border-radius: 5px;
+            transform: translateX(400px);
+            transition: transform 0.5s;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+
+/* Прогресс-бар уровня */
+        .level-progress {
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #333;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #8a2be2, #00bfff);
+            width: 0%;
+            transition: width 0.5s;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">FARMKES</h1>
+        <p>Кликай и зарабатывай на FARMKES</p>
+    </div>
+
+    <div class="stats">
+        <div class="coins">Монеты: <span id="coins">0</span></div>
+        <div class="level">Уровень: <span id="level">1</span></div>
+    </div>
+
+    <div class="level-progress">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+            <span>До следующего уровня:</span>
+            <span id="progress-text">0/100</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+    </div>
+
+    <div class="bank-card" id="bank-card">
+        FARMKES CARD
+        <div class="click-value">+<span id="click-value">1</span> монет за клик</div>
+    </div>
+
+    <div class="upgrades">
+        <div class="upgrade" id="upgrade-click">
+            <div class="upgrade-header">
+                <span>Улучшение клика</span>
+                <span class="upgrade-cost" id="click-cost">10</span>
+            </div>
+            <div>Увеличивает количество монет за клик</div>
+            <div class="upgrade-level">Уровень: <span id="click-level">1</span></div>
+        </div>
+
+        <div class="upgrade" id="upgrade-auto">
+            <div class="upgrade-header">
+                <span>Авто-кликер</span>
+                <span class="upgrade-cost" id="auto-cost">50</span>
+            </div>
+            <div>Автоматически кликает каждые 5 секунд</div>
+            <div class="upgrade-level">Уровень: <span id="auto-level">0</span></div>
+        </div>
+
+        <div class="upgrade" id="upgrade-multiplier">
+            <div class="upgrade-header">
+                <span>Множитель дохода</span>
+                <span class="upgrade-cost" id="multiplier-cost">100</span>
+            </div>
+            <div>Увеличивает доход от всех источников</div>
+            <div class="upgrade-level">Уровень: <span id="multiplier-level">1</span></div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // Игровые переменные
+        let coins = 0;
+        let level = 1;
+        let exp = 0;
+        let expToNextLevel = 100;
+        
+        // Улучшения
+        let clickValue = 1;
+        let clickLevel = 1;
+        let clickCost = 10;
+        
+        let autoLevel = 0;
+        let autoCost = 50;
+        let autoInterval = null;
+        
+        let multiplierLevel = 1;
+        let multiplierCost = 100;
+
+        // Элементы
+        const coinsElement = document.getElementById('coins');
+        const levelElement = document.getElementById('level');
+        const progressTextElement = document.getElementById('progress-text');
+        const progressFillElement = document.getElementById('progress-fill');
+        const bankCard = document.getElementById('bank-card');
+        const clickValueElement = document.getElementById('click-value');
+        const notificationElement = document.getElementById('notification');
+
+        // Элементы улучшений
+        const clickCostElement = document.getElementById('click-cost');
+        const clickLevelElement = document.getElementById('click-level');
+        const autoCostElement = document.getElementById('auto-cost');
+        const autoLevelElement = document.getElementById('auto-level');
+        const multiplierCostElement = document.getElementById('multiplier-cost');
+        const multiplierLevelElement = document.getElementById('multiplier-level');
+
+
+// Функция показа уведомления
+        function showNotification(message) {
+            notificationElement.textContent = message;
+            notificationElement.classList.add('show');
+            setTimeout(() => {
+                notificationElement.classList.remove('show');
+            }, 2000);
+        }
+
+        // Функция создания анимации монеты
+        function createCoinAnimation() {
+            const coin = document.createElement('div');
+            coin.className = 'coin-animation';
+            
+            const cardRect = bankCard.getBoundingClientRect();
+            const x = cardRect.left + Math.random() * cardRect.width;
+            const y = cardRect.top + Math.random() * cardRect.height;
+            
+            coin.style.left = x + 'px';
+            coin.style.top = y + 'px';
+            
+            document.body.appendChild(coin);
+            
+            setTimeout(() => {
+                if (coin.parentNode) {
+                    coin.parentNode.removeChild(coin);
+                }
+            }, 1000);
+        }
+
+        // Функция обновления прогресс-бара
+        function updateProgressBar() {
+            const progressPercent = (exp / expToNextLevel) * 100;
+            progressFillElement.style.width = progressPercent + '%';
+            progressTextElement.textContent = exp + '/' + expToNextLevel;
+        }
+
+        // Функция проверки уровня
+        function checkLevelUp() {
+            if (exp >= expToNextLevel) {
+                level++;
+                exp -= expToNextLevel;
+                expToNextLevel = Math.floor(expToNextLevel * 1.5);
+                levelElement.textContent = level;
+                showNotification('🎉 Уровень ' + level + '!');
+                updateProgressBar();
+                checkLevelUp();
+            }
+        }
+
+        // Клик по карте
+        function handleCardClick() {
+            const earnedCoins = clickValue * multiplierLevel;
+            coins += earnedCoins;
+            exp += earnedCoins;
+            
+            coinsElement.textContent = coins;
+            updateProgressBar();
+            checkLevelUp();
+            createCoinAnimation();
+            
+            console.log('Клик! +' + earnedCoins + ' монет');
+        }
+
+        // Улучшение клика
+        function upgradeClick() {
+            if (coins >= clickCost) {
+                coins -= clickCost;
+                coinsElement.textContent = coins;
+                
+                clickLevel++;
+                clickValue++;
+                clickCost = Math.floor(clickCost * 2);
+                
+                clickCostElement.textContent = clickCost;
+                clickLevelElement.textContent = clickLevel;
+                clickValueElement.textContent = clickValue * multiplierLevel;
+                
+                showNotification('✨ Улучшение клика куплено!');
+                console.log('Улучшение клика куплено! Уровень:', clickLevel);
+            }
+        }
+
+        // Авто-кликер
+        function upgradeAuto() {
+            if (coins >= autoCost) {
+                coins -= autoCost;
+                coinsElement.textContent = coins;
+                
+                autoLevel++;
+                autoCost = Math.floor(autoCost * 3);
+                
+                autoCostElement.textContent = autoCost;
+                autoLevelElement.textContent = autoLevel;
+                
+                if (!autoInterval) {
+                    autoInterval = setInterval(() => {
+                        for (let i = 0; i < autoLevel; i++) {
+                            handleCardClick();
+                        }
+                    }, 5000);
+                }
+                
+                showNotification('🤖 Авто-кликер куплен!');
+                console.log('Авто-кликер куплен! Уровень:', autoLevel);
+            }
+        }
+
+
+// Множитель дохода
+        function upgradeMultiplier() {
+            if (coins >= multiplierCost) {
+                coins -= multiplierCost;
+                coinsElement.textContent = coins;
+                
+                multiplierLevel++;
+                multiplierCost = Math.floor(multiplierCost * 4);
+                
+                multiplierCostElement.textContent = multiplierCost;
+                multiplierLevelElement.textContent = multiplierLevel;
+                clickValueElement.textContent = clickValue * multiplierLevel;
+                
+                showNotification('🚀 Множитель дохода куплен!');
+                console.log('Множитель дохода куплен! Уровень:', multiplierLevel);
+            }
+        }
+
+        // Назначаем обработчики
+        bankCard.addEventListener('click', handleCardClick);
+        document.getElementById('upgrade-click').addEventListener('click', upgradeClick);
+        document.getElementById('upgrade-auto').addEventListener('click', upgradeAuto);
+        document.getElementById('upgrade-multiplier').addEventListener('click', upgradeMultiplier);
+
+        // Инициализация
+        updateProgressBar();
+        console.log('Игра запущена!');
+    </script>
+</body>
+</html>
